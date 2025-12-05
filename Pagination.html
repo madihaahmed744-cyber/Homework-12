@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pagination Demo</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            max-width: 900px;
+            width: 100%;
+            padding: 40px;
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+            text-align: center;
+            font-size: 28px;
+        }
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+            min-height: 400px;
+        }
+        .item {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            animation: fadeIn 0.4s ease;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.5);
+        }
+        .item h3 { font-size: 20px; margin-bottom: 10px; }
+        .item p { font-size: 14px; opacity: 0.9; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .pagination button, .pagination span {
+            padding: 10px 14px;
+            border: 2px solid #ddd;
+            background: white;
+            color: #333;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        .pagination button:hover:not(:disabled) {
+            border-color: #667eea;
+            color: #667eea;
+            background: #f0f4ff;
+        }
+        .pagination button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+        .pagination .active {
+            background: #667eea;
+            color: white;
+            border-color: #667eea;
+        }
+        .pagination span {
+            border: none;
+            background: none;
+            color: #999;
+            padding: 10px 5px;
+            cursor: default;
+        }
+        .info {
+            text-align: center;
+            margin-top: 20px;
+            color: #666;
+            font-size: 14px;
+        }
+        @media (max-width: 600px) {
+            .container { padding: 20px; }
+            h1 { font-size: 22px; }
+            .items-grid {
+                grid-template-columns: 1fr;
+                min-height: auto;
+            }
+            .pagination { gap: 4px; }
+            .pagination button, .pagination span { padding: 8px 10px; font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📄 Pagination Demo</h1>
+        <div class="items-grid" id="itemsContainer"></div>
+        <div class="pagination" id="paginationContainer"></div>
+        <div class="info" id="infoText"></div>
+    </div>
+
+    <script>
+        class Pagination {
+            constructor(items, itemsPerPage = 6) {
+                this.items = items;
+                this.itemsPerPage = itemsPerPage;
+                this.currentPage = 1;
+                this.totalPages = Math.ceil(this.items.length / this.itemsPerPage);
+            }
+
+            getCurrentItems() {
+                const start = (this.currentPage - 1) * this.itemsPerPage;
+                const end = start + this.itemsPerPage;
+                return this.items.slice(start, end);
+            }
+
+            goToPage(page) {
+                if (page >= 1 && page <= this.totalPages) {
+                    this.currentPage = page;
+                    return true;
+                }
+                return false;
+            }
+
+            nextPage() {
+                return this.goToPage(this.currentPage + 1);
+            }
+
+            prevPage() {
+                return this.goToPage(this.currentPage - 1);
+            }
+
+            getPageInfo() {
+                return {
+                    current: this.currentPage,
+                    total: this.totalPages,
+                    itemsOnPage: this.getCurrentItems().length,
+                    totalItems: this.items.length
+                };
+            }
+        }
+
+        // Generate sample data
+        const sampleItems = Array.from({ length: 47 }, (_, i) => ({
+            id: i + 1,
+            title: `Item ${i + 1}`,
+            description: `This is item number ${i + 1}. Click to interact!`
+        }));
+
+        // Initialize pagination
+        const pagination = new Pagination(sampleItems, 6);
+        const itemsContainer = document.getElementById('itemsContainer');
+        const paginationContainer = document.getElementById('paginationContainer');
+        const infoText = document.getElementById('infoText');
+
+        function renderItems() {
+            const items = pagination.getCurrentItems();
+            itemsContainer.innerHTML = items.map(item => `
+                <div class="item" data-id="${item.id}">
+                    <h3>${item.title}</h3>
+                    <p>${item.description}</p>
+                </div>
+            `).join('');
+        }
+
+        function renderPagination() {
+            paginationContainer.innerHTML = '';
+            const info = pagination.getPageInfo();
+
+            // Previous button
+            const prevBtn = document.createElement('button');
+            prevBtn.textContent = '← Prev';
+            prevBtn.disabled = pagination.currentPage === 1;
+            prevBtn.addEventListener('click', () => {
+                if (pagination.prevPage()) {
+                    render();
+                }
+            });
+            paginationContainer.appendChild(prevBtn);
+
+            // Page numbers
+            let startPage = Math.max(1, pagination.currentPage - 2);
+            let endPage = Math.min(pagination.totalPages, pagination.currentPage + 2);
+
+            if (startPage > 1) {
+                const firstBtn = document.createElement('button');
+                firstBtn.textContent = '1';
+                firstBtn.addEventListener('click', () => {
+                    pagination.goToPage(1);
+                    render();
+                });
+                paginationContainer.appendChild(firstBtn);
+
+                if (startPage > 2) {
+                    const dots = document.createElement('span');
+                    dots.textContent = '...';
+                    paginationContainer.appendChild(dots);
+                }
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const pageBtn = document.createElement('button');
+                pageBtn.textContent = i;
+                if (i === pagination.currentPage) {
+                    pageBtn.classList.add('active');
+                }
+                pageBtn.addEventListener('click', () => {
+                    pagination.goToPage(i);
+                    render();
+                });
+                paginationContainer.appendChild(pageBtn);
+            }
+
+            if (endPage < pagination.totalPages) {
+                if (endPage < pagination.totalPages - 1) {
+                    const dots = document.createElement('span');
+                    dots.textContent = '...';
+                    paginationContainer.appendChild(dots);
+                }
+
+                const lastBtn = document.createElement('button');
+                lastBtn.textContent = pagination.totalPages;
+                lastBtn.addEventListener('click', () => {
+                    pagination.goToPage(pagination.totalPages);
+                    render();
+                });
+                paginationContainer.appendChild(lastBtn);
+            }
+
+            // Next button
+            const nextBtn = document.createElement('button');
+            nextBtn.textContent = 'Next →';
+            nextBtn.disabled = pagination.currentPage === pagination.totalPages;
+            nextBtn.addEventListener('click', () => {
+                if (pagination.nextPage()) {
+                    render();
+                }
+            });
+            paginationContainer.appendChild(nextBtn);
+        }
+
+        function updateInfo() {
+            const info = pagination.getPageInfo();
+            infoText.textContent = `Page ${info.current} of ${info.total} | Showing ${info.itemsOnPage} of ${info.totalItems} items`;
+        }
+
+        function render() {
+            renderItems();
+            renderPagination();
+            updateInfo();
+        }
+
+        // Initial render
+        render();
+    </script>
+</body>
+</html>
